@@ -375,9 +375,9 @@ export const ConcurrencyPlanner = () => {
   const tidyRate = (v) => (v < 100 ? Math.round(v) : Number(v.toPrecision(2)));
   const tidyLen = (v) => (v < 10 ? Math.round(v * 2) / 2 : Math.round(v));
 
-  const [rate, setRate] = useState(300);
+  const [rate, setRate] = useState(100); // 12 slots: past the pay-as-you-go cap, inside what Pro typically gets
   const [len, setLen] = useState(3);
-  const [rateText, setRateText] = useState("300");
+  const [rateText, setRateText] = useState("100");
   const [lenText, setLenText] = useState("3");
   const [seed, setSeed] = useState(1);
   const [hover, setHover] = useState(null);
@@ -580,7 +580,7 @@ export const ConcurrencyPlanner = () => {
               <span className="text-xl font-semibold">concurrency slots</span>
             </div>
             <div className={muted}>99% service level: room for 99 in 100 calls in your busy hour. One slot is room for one call at a time.</div>
-            <div className={`${muted} mt-1`}>Sized for standard calls, with prompts up to {fmt(TOKENS)} tokens (your system prompt, tools and the
+            <div className={`${muted} mt-1`}>Sized for reasonably large calls, with prompts up to {fmt(TOKENS)} tokens (your system prompt, tools and the
               conversation so far). Bigger prompts and long conversations need more.</div>
             <div className={`${muted} mt-1`}>On average, {expectedPhrase} would find all {fmt(plan)} in use.</div>
             <div className={`${muted} mt-1`}>If your busy hour is {RANGE * 100}% quieter or busier: {fmt(lo)}–{fmt(hi)} slots.</div>
