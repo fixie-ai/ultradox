@@ -115,6 +115,16 @@ Context about this conversation:
 - Previous interaction: {{lastInteraction}}
 ```
 
+#### Keep Your Prompt Manageable
+
+Aim for a system prompt a person could read and follow. Most calls on Ultravox start with fewer than 8,192 tokens, counting the system prompt, tool definitions and any initial messages. Bigger prompts cost you in three ways:
+
+- **A less reliable agent.** The model spreads its attention over more tokens, and long prompts often contain instructions that contradict each other, which makes the agent behave unpredictably.
+- **Slower responses**, especially the first greeting.
+- **Fewer calls at once.** Bigger prompts need more of your concurrency. See [Scaling & Call Concurrency](/gettingstarted/concurrency#plan-your-concurrency).
+
+If your prompt keeps growing, [start simple](#when-to-use-advanced-features) and move the extra detail into tools, [inline instructions](/agents/guiding-agents) or [call stages](/agents/call-stages).
+
 For more, see our [Prompting Guide →](/gettingstarted/prompting)
 
 ### Voice Configuration
