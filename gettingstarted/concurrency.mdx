@@ -24,7 +24,7 @@ Ultravox works differently than most other voice AI platforms. Unlike other prov
 
 In contrast, most voice AI providers rely on shared inference pools provided by LLM vendors. These systems queue each request and dynamically assign them to available GPUs, often using microbatching for efficiency. This leads to variable latency during the call and makes scaling reliably challenging.
 
-If you're on a paid subscription plan, there are no hard caps on concurrency. Pay as you go accounts have a hard cap of 5 concurrent calls, and free accounts that haven't chosen a plan have a hard cap of 2. Our goal is to dynamically match compute with demand, but during periods of extremely high load, it's possible that we might not have compute available to serve your call. When that happens, we'll issue an `HTTP 429` status code (“Too Many Request”) so you know to try again after a short wait.
+If you're on a paid subscription plan, there are no hard caps on concurrency. Pay as you go accounts have a hard cap of 5 concurrent calls, and free accounts that haven't chosen a plan have a hard cap of 2. Our goal is to dynamically match compute with demand, but during periods of extremely high load, it's possible that we might not have compute available to serve your call. When that happens, we'll issue an `HTTP 429` status code (“Too Many Requests”) so you know to try again after a short wait.
 
 This system is designed to help customers scale without having to overpay for concurrency. Most customers don't need the same amount of concurrency 24 hours a day. Ultravox Realtime is designed to scale with you, and we balance load with `429`s to keep the system fair for everyone. More on how to handle 429s [below](#managing-concurrency).
 
@@ -76,7 +76,7 @@ Let's consider an example where a pay-as-you-go account attempts to create multi
 | 8s   | Call 2,3,5     | Create Call 8 | ✅ Success  | 4/5              |
 
 ### Keeping the Pipe Full
-When you receive a 429 or 503 response, it's important to use `Retry-After` header to implement a proper retry strategy and avoid overwhelming the system. The `Retry-After` header is used to provide the number of seconds to wait before making any additional new requests.
+When you receive a 429 or 503 response, it's important to use the `Retry-After` header to implement a proper retry strategy and avoid overwhelming the system. The `Retry-After` header is used to provide the number of seconds to wait before making any additional new requests.
 
 Here's an example of how to do that with an exponential backoff + retry handling:
 
