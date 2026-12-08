@@ -449,5 +449,23 @@
     "body": {
       "family": "Inter"
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/datamessages",
+      "destination": "/apps/datamessages"
+    },
+    {
+      "source": "/essentials/tools",
+      "destination": "/tools/overview"
+    },
+    {
+      "source": "/essentials/voices",
+      "destination": "/voices/cloning"
+    },
+    {
+      "source": "/tools/http-vs-client-tools",
+      "destination": "/tools/custom/http-vs-client-tools"
+    }
+  ]
 }
