@@ -6,7 +6,7 @@ icon: 'compass'
 
 Webhooks provide a powerful way to receive real-time notifications about events in your Ultravox Realtime account. Instead of repeatedly polling our API to check for updates, webhooks push event data directly to your application as soon as something happens.
 
-When you configure a webhook in Ultravox, we'll send an HTTP POST request to your specified URL whenever a subscribed event occurs. This allows your application to react immediately to important events like call starts, call ends, etc. Your server needs to respond with a 2xx to confirm receipt. If delivery fails, we will [retry delivery](./errors-and-retries).
+When you configure a webhook in Ultravox, we'll send an HTTP POST request to your specified URL whenever a subscribed event occurs. This allows your application to react immediately to important events like call starts, call ends, etc. Your server needs to respond with a 2xx within 5 seconds to confirm receipt. If delivery fails, we will [retry delivery](./errors-and-retries).
 
 ## Getting Started
 
@@ -39,13 +39,13 @@ A webhook created without an `agentId` is account-wide: it receives events for e
 
 ## Best Practices
 
-**Respond Quickly**: Return a 2xx status code (we recommend 204) as soon as you receive the webhook. Process the data asynchronously if needed.
+**Respond Quickly**: Return a 2xx status code (we recommend 204) as soon as you receive the webhook, and process the data asynchronously. A response that takes longer than 5 seconds counts as a [failed delivery](./errors-and-retries#failed-deliveries) and is retried.
 
-**Handle Duplicates**: In rare cases, you might receive the same webhook twice. Make your processing idempotent.
+**Handle Duplicates**: You can receive the same webhook more than once, for example when your endpoint responds after the timeout and the delivery is retried. Make your processing idempotent by skipping events you have already handled, identified by `call.callId` and `event`. See [Duplicate Deliveries](./errors-and-retries#duplicate-deliveries).
 
 **Implement Security**: Always verify webhook signatures to ensure requests are from Ultravox Realtime.
 
-**Monitor Failures**: Keep track of failed webhook deliveries and have a backup plan to retrieve missed data via our API.
+**Monitor Failures**: Keep track of failed webhook deliveries and have a backup plan to retrieve missed data via our API. A webhook that keeps failing is marked [unhealthy](./errors-and-retries#unhealthy-webhooks) and gets no retries until it recovers.
 
 **Use HTTPS**: Always use HTTPS endpoints for webhooks to protect sensitive data in transit.
 

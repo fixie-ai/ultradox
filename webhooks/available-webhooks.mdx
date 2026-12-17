@@ -111,7 +111,7 @@ Your webhook endpoint must meet these requirements:
 
 **Return 2xx Status**: Return any 2xx status code (we recommend 204) to acknowledge receipt.
 
-**Respond Quickly**: Respond quickly to avoid timeouts.
+**Respond Quickly**: Respond within 5 seconds. A slower response counts as a failed delivery, and Ultravox sends the event again.
 
 **Handle JSON**: Parse the JSON payload from the request body.
 
@@ -148,7 +148,7 @@ app.post('/ultravox-webhook', (req, res) => {
 
 ## Error Responses
 
-If your endpoint returns a non-2xx status code (e.g. 4xx or 5xx), Ultravox will retry delivery. See [Error Handling & Retries](./errors-and-retries) for more details.
+If your endpoint returns a non-2xx status code (including 3xx and 4xx) or doesn't respond within 5 seconds, Ultravox will retry delivery. See [Error Handling & Retries](./errors-and-retries) for more details.
 
 ## Testing Webhooks
 
