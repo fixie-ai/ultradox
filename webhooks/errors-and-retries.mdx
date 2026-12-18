@@ -5,14 +5,14 @@ icon: 'circle-exclamation'
 ---
 
 ## Failed Deliveries
-Ultravox sends each webhook event as an HTTP POST and waits up to 5 seconds for your endpoint to respond. A delivery fails when:
+Ultravox sends each webhook event as an HTTP POST and waits up to 5 seconds for your endpoint to respond, or only 1 second if the webhook is [unhealthy](#unhealthy-webhooks). A delivery fails when:
 
 * your endpoint returns any status code other than 2xx. That includes 4xx errors, and 3xx redirects, which Ultravox doesn't follow.
-* your endpoint doesn't respond within 5 seconds.
+* your endpoint doesn't respond in time: within 5 seconds, or 1 second while the webhook is unhealthy.
 * the request can't reach your endpoint, for example because of a DNS, connection or TLS error.
 
 <Warning>
-A response that takes longer than 5 seconds counts as a failure, even if your endpoint goes on to process the event. Ultravox then sends the event again. Return a 2xx status code (we recommend 204) as soon as the request arrives, and process the event asynchronously.
+A response that comes too late counts as a failure, even if your endpoint goes on to process the event. Ultravox then sends the event again, or drops it if the webhook is unhealthy. Return a 2xx status code (we recommend 204) as soon as the request arrives, and process the event asynchronously.
 </Warning>
 
 ## Retrying Failed Deliveries
@@ -47,10 +47,10 @@ After 5 deliveries in a row succeed, the webhook is healthy again and gets the 5
 [Get Webhook](/api-reference/webhooks/webhooks-get) shows a webhook's health:
 
 * `status` is `normal` or `unhealthy`.
-* `lastStatusChange` is when `status` last changed.
+* `lastStatusChange` is when `status` last changed. It is `null` until the webhook first becomes unhealthy, and again after any update to the webhook.
 * `recentFailures` lists up to 10 recent events that failed every attempt. Each entry's `failure` is the HTTP status code your endpoint returned, `timeout`, or `unknown` when the request couldn't reach your endpoint.
 
-Once you have fixed your endpoint, [update the webhook](/api-reference/webhooks/webhooks-patch) to make it healthy right away: any update sets `status` back to `normal` and clears `recentFailures`.
+Once you have fixed your endpoint, [update the webhook](/api-reference/webhooks/webhooks-patch) to make it healthy right away: any update sets `status` back to `normal`, clears `recentFailures`, and sets `lastStatusChange` to `null`.
 
 ## Keep Building
 
