@@ -6,7 +6,7 @@ icon: 'compass'
 
 Webhooks provide a powerful way to receive real-time notifications about events in your Ultravox Realtime account. Instead of repeatedly polling our API to check for updates, webhooks push event data directly to your application as soon as something happens.
 
-When you configure a webhook in Ultravox, we'll send an HTTP POST request to your specified URL whenever a subscribed event occurs. This allows your application to react immediately to important events like call starts, call ends, etc. Your server needs to respond with a 2xx within 5 seconds to confirm receipt. If delivery fails, we will [retry delivery](./errors-and-retries). A webhook that keeps failing becomes [unhealthy](./errors-and-retries#unhealthy-webhooks): its requests time out after 1 second and get no retries.
+When you configure a webhook in Ultravox, we'll send an HTTP POST request to your specified URL whenever a subscribed event occurs. This allows your application to react immediately to important events like call starts, call ends, etc. Your server needs to respond with a 2xx to confirm receipt, and each request has a 5-second timeout. If delivery fails, we will [retry delivery](./errors-and-retries). A webhook that keeps failing becomes [unhealthy](./errors-and-retries#unhealthy-webhooks): its requests get a 1-second timeout and no retries.
 
 ## Getting Started
 
