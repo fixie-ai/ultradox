@@ -5,14 +5,14 @@ icon: 'circle-exclamation'
 ---
 
 ## Failed Deliveries
-Ultravox sends each webhook event as an HTTP POST and waits up to 5 seconds for your endpoint to respond, or only 1 second if the webhook is [unhealthy](#unhealthy-webhooks). A delivery fails when:
+Ultravox sends each webhook event as an HTTP POST with a 5-second timeout, or a 1-second timeout if the webhook is [unhealthy](#unhealthy-webhooks). A delivery fails when:
 
 * your endpoint returns any status code other than 2xx. That includes 4xx errors, and 3xx redirects, which Ultravox doesn't follow.
-* your endpoint doesn't respond in time: within 5 seconds, or 1 second while the webhook is unhealthy.
+* the request times out. Respond within 5 seconds, or 1 second while the webhook is unhealthy, to stay clear of the timeout.
 * the request can't reach your endpoint, for example because of a DNS, connection or TLS error.
 
 <Warning>
-A response that comes too late counts as a failure, even if your endpoint goes on to process the event. Ultravox then sends the event again, or drops it if the webhook is unhealthy. Return a 2xx status code (we recommend 204) as soon as the request arrives, and process the event asynchronously.
+A request that times out counts as a failure, even if your endpoint goes on to process the event. Ultravox then sends the event again, or drops it if the webhook is unhealthy. When a request arrives, verify its [signature](./securing-webhooks), save the event or put it on a queue, return a 2xx status code (we recommend 204), and do the rest of the processing asynchronously. Don't return the 2xx before the event is saved: Ultravox treats the event as delivered, so if your endpoint then fails, the event is lost.
 </Warning>
 
 ## Retrying Failed Deliveries
@@ -32,7 +32,7 @@ Each wait is slightly longer at random, so retries of events that failed togethe
 For extended downtime or permanent failures, use our REST API to retrieve the calls you missed, for example with [List Calls](/api-reference/calls/calls-list) and [Get Call](/api-reference/calls/calls-get).
 
 ## Duplicate Deliveries
-You can receive the same event more than once. This happens most often when your endpoint processed a request but responded after the 5-second timeout, or when its response was lost on the way back.
+You can receive the same event more than once. This happens most often when your endpoint processed a request but the request timed out before the response arrived, or when the response was lost on the way back.
 
 Ultravox signs every attempt anew, so the `X-Ultravox-Webhook-Timestamp` and `X-Ultravox-Webhook-Signature` headers differ between attempts of the same event. Don't use them to detect duplicates. A call fires each event at most once, so `call.callId` together with `event` identifies an event. When a request arrives with a pair you have already processed, return a 2xx status code and skip it.
 
@@ -40,7 +40,7 @@ Ultravox signs every attempt anew, so the `X-Ultravox-Webhook-Timestamp` and `X-
 If 10 events in a row fail every attempt, with no successful delivery between them, Ultravox marks the webhook unhealthy. While a webhook is unhealthy:
 
 * Ultravox sends each event once, with no retries.
-* Ultravox waits only 1 second for your endpoint to respond.
+* The request timeout is 1 second instead of 5.
 
 After 5 deliveries in a row succeed, the webhook is healthy again and gets the 5-second timeout and retries back.
 
