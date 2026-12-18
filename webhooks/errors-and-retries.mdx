@@ -1,20 +1,56 @@
 ---
 title: 'Error Handling & Retries'
-description: 'Understand how Ultravox automatically retries failed webhook deliveries with exponential backoff to ensure reliable event notifications.'
+description: 'Learn when Ultravox retries a webhook delivery, how long it waits for your endpoint, and how to handle duplicate and missed events.'
 icon: 'circle-exclamation'
 ---
 
-## Retrying Failed Webhook Event Deliveries
-If your webhook endpoint is temporarily unavailable or returns an error status code (e.g. 4xx or 5xx), Ultravox will automatically retry delivery using an exponential backoff strategy.
+## Failed Deliveries
+Ultravox sends each webhook event as an HTTP POST with a 5-second timeout, or a 1-second timeout if the webhook is [unhealthy](#unhealthy-webhooks). A delivery fails when:
 
-We'll make up to 10 retry attempts over several hours as follows:
+* your endpoint returns any status code other than 2xx. That includes 4xx errors, and 3xx redirects, which Ultravox doesn't follow.
+* the request times out. Respond within 5 seconds, or 1 second while the webhook is unhealthy, to stay clear of the timeout.
+* the request can't reach your endpoint, for example because of a DNS, connection or TLS error.
 
-* First retry will occur approximately 30 seconds later.
-* Subsequent retries will double the retry interval. (e.g. second retry again after 1m, third retry after 2m, etc.)
-* Total of 10 retries.
+<Warning>
+A request that times out counts as a failure, even if your endpoint goes on to process the event. Ultravox then sends the event again, or drops it if the webhook is unhealthy. When a request arrives, verify its [signature](./securing-webhooks), save the event or put it on a queue, return a 2xx status code (we recommend 204), and do the rest of the processing asynchronously. Don't return the 2xx before the event is saved: Ultravox treats the event as delivered, so if your endpoint then fails, the event is lost.
+</Warning>
 
-For permanent failures or extended downtime, you can always use our REST API to retrieve information about any calls/events you may have missed.
+## Retrying Failed Deliveries
+Unless the webhook is [unhealthy](#unhealthy-webhooks), Ultravox retries a failed delivery up to 5 times, doubling the wait each time:
 
+| Attempt | Sent |
+|---|---|
+| 1 | When the event happens |
+| 2 | About 30 seconds after attempt 1 fails |
+| 3 | About 1 minute after attempt 2 fails |
+| 4 | About 2 minutes after attempt 3 fails |
+| 5 | About 4 minutes after attempt 4 fails |
+| 6 | About 8 minutes after attempt 5 fails |
+
+Each wait is slightly longer at random, so retries of events that failed together don't all arrive at once. The last retry comes about 16 minutes after the first attempt. If it fails too, Ultravox drops the event.
+
+For extended downtime or permanent failures, use our REST API to retrieve the calls you missed, for example with [List Calls](/api-reference/calls/calls-list) and [Get Call](/api-reference/calls/calls-get).
+
+## Duplicate Deliveries
+You can receive the same event more than once. This happens most often when your endpoint processed a request but the request timed out before the response arrived, or when the response was lost on the way back.
+
+Ultravox signs every attempt anew, so the `X-Ultravox-Webhook-Timestamp` and `X-Ultravox-Webhook-Signature` headers differ between attempts of the same event. Don't use them to detect duplicates. A call fires each event at most once, so `call.callId` together with `event` identifies an event. When a request arrives with a pair you have already processed, return a 2xx status code and skip it.
+
+## Unhealthy Webhooks
+If 10 events in a row fail every attempt, with no successful delivery between them, Ultravox marks the webhook unhealthy. While a webhook is unhealthy:
+
+* Ultravox sends each event once, with no retries.
+* The request timeout is 1 second instead of 5.
+
+After 5 deliveries in a row succeed, the webhook is healthy again and gets the 5-second timeout and retries back.
+
+[Get Webhook](/api-reference/webhooks/webhooks-get) shows a webhook's health:
+
+* `status` is `normal` or `unhealthy`.
+* `lastStatusChange` is when `status` last changed. It is `null` until the webhook first becomes unhealthy, and again after any update to the webhook.
+* `recentFailures` lists up to 10 recent events that failed every attempt. Each entry's `failure` is the HTTP status code your endpoint returned, `timeout`, or `unknown` when the request couldn't reach your endpoint.
+
+Once you have fixed your endpoint, [update the webhook](/api-reference/webhooks/webhooks-patch) to make it healthy right away: any update sets `status` back to `normal`, clears `recentFailures`, and sets `lastStatusChange` to `null`.
 
 ## Keep Building
 
