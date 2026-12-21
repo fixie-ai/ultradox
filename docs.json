@@ -134,8 +134,7 @@
             "icon": "microphone",
             "pages": [
               "voices/overview",
-              "voices/cloning",
-              "voices/bring-your-own"
+              "voices/cloning"
             ]
           },
           {
