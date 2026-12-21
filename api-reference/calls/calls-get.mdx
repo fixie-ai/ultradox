@@ -3,3 +3,15 @@ openapi: get /api/calls/{call_id}
 title: "Get Call"
 description: "Gets details for the specified call"
 ---
+
+## Rate Limit
+A call that ended more than 15 minutes ago can be read 3 times every 5 minutes with an API key. Past the limit, requests return `429` with a `Retry-After` header. See [Ended Call Read Limits](/api-reference/introduction#ended-call-read-limits).
+
+- **Not limited:** Calls in progress, and calls that ended in the last 15 minutes.
+- **Counted per call:** Each call has its own 3 reads. Reads of [List Call Messages](/api-reference/calls/calls-messages-list) are counted separately.
+- **Fixed windows:** The 5-minute windows start on the clock (:00, :05, :10 and so on). `Retry-After` is the number of seconds until the next one starts.
+
+To stay under the limit:
+- **Keep what you've read.** Store the response and reuse it instead of fetching the same call again.
+- **Save calls as they end.** Subscribe to [`call.ended`](/webhooks/available-webhooks) and store what you need from each call in your own system. If a new call needs context from earlier calls, such as their summaries, read it from there.
+- **Wait for `Retry-After`.** Retries before then are refused too.
