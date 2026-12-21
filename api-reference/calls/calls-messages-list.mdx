@@ -3,3 +3,12 @@ openapi: get /api/calls/{call_id}/messages
 title: "List Call Messages"
 description: "Returns all messages generated during the given call"
 ---
+
+## Rate Limit
+The messages of a call that ended more than 15 minutes ago can be read 3 times every 5 minutes with an API key. Past the limit, requests return `429` with a `Retry-After` header. See [Ended Call Read Limits](/api-reference/introduction#ended-call-read-limits).
+
+- **Not limited:** Calls in progress, and calls that ended in the last 15 minutes.
+- **Counted per call and page:** Each call has its own 3 reads, and so does each page of its messages, so you can still page through a long call. Reads of [Get Call](/api-reference/calls/calls-get) are counted separately.
+- **Fixed windows:** The 5-minute windows start on the clock (:00, :05, :10 and so on). `Retry-After` is the number of seconds until the next one starts.
+
+To stay under the limit, store a call's messages once it has ended and reuse them. See [Get Call](/api-reference/calls/calls-get#rate-limit).

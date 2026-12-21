@@ -22,3 +22,6 @@ In addition to the overall [API limits](#api-limits) above, we place additional 
 
 ### Call Listing Limits
 In addition to the overall [API limits](#api-limits) above, [List Calls](/api-reference/calls/calls-list) is limited to 60 requests a minute per account, shared by all of the account's API keys. Each request covers at most 90 days of calls. See [List Calls](/api-reference/calls/calls-list) for how to stay within these limits.
+
+### Ended Call Read Limits
+In addition to the overall [API limits](#api-limits) above, reads with an API key of a call that ended more than 15 minutes ago are limited to 3 every 5 minutes. The limit is counted separately for each call, separately for [Get Call](/api-reference/calls/calls-get) and [List Call Messages](/api-reference/calls/calls-messages-list), and separately for each page of a call's messages. Calls in progress and calls that ended in the last 15 minutes aren't limited. See [Get Call](/api-reference/calls/calls-get#rate-limit) for how to stay within the limit.
