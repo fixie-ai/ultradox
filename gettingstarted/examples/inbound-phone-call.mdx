@@ -57,14 +57,16 @@ This guide walks you through connecting inbound phone calls using Twilio to an U
 
 ### Update Configuration
 
-The AI assistant will introduce itself as Steve and have a conversation with the recipient. You need to update the variable for the Ultravox API key. You may also (optionally) update the system prompt.
+The AI assistant will introduce itself as Steve and have a conversation with the recipient. You need to update the variables for the Ultravox API key and the Twilio auth token. You may also (optionally) update the system prompt.
 
 - `ULTRAVOX_API_KEY`: Your Ultravox API key
+- `TWILIO_AUTH_TOKEN`: The auth token of the Twilio account that owns your phone number. The server uses it to check that each request comes from Twilio.
 - `SYSTEM_PROMPT`: Instructions for the AI agent's behavior
 
 ```js Configuring Variables
 // Ultravox configuration
 const ULTRAVOX_API_KEY = 'your_ultravox_api_key_here';
+const TWILIO_AUTH_TOKEN = 'your_twilio_auth_token_here';
 const SYSTEM_PROMPT = 'Your name is Steve. You are receiving a phone call. Ask them their name and see how they are doing.';
 ```
 
