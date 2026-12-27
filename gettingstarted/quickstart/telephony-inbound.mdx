@@ -9,7 +9,7 @@ icon: 'phone-arrow-down-left'
   <Step title="Steal this code">Save the following code locally as `index.js`.</Step>
   <Step title="Install twilio node library">Install `twilio` via `pnpm | npm install twilio`.</Step>
   <Step title="Install Express.js">Install `express` via `pnpm | npm install express`.</Step>
-  <Step title="Configure variables">Add your Ultravox API key and your Twilio auth token. The server uses the token to check that requests come from Twilio.</Step>
+  <Step title="Configure variables">Add your Ultravox API key and your Twilio auth token. The server uses the token to check that requests come from Twilio. With a wrong token, it answers them with 403.</Step>
   <Step title="Start the server">Run it with `node index.js`.</Step>
   <Step title="Expose the endpoint">`ngrok http 3000`.</Step>
   <Step title="Configure incoming call webhook in Twilio">Set the value to `your_ngrok_url/incoming`.</Step>
@@ -107,25 +107,29 @@ async function createUltravoxCall() {
     });
 }
 
+// Tells the caller when the configuration at the top of this file isn't filled in.
+// This runs before the signature check, which needs the auth token.
+function requireConfiguration(req, res, next) {
+    if (validateConfiguration()) {
+        next();
+        return;
+    }
+    console.error('💥 Configuration validation failed for incoming call');
+    const twiml = new twilio.twiml.VoiceResponse();
+    twiml.say('Sorry, there was a configuration error. Please contact support.');
+    res.type('text/xml');
+    res.send(twiml.toString());
+}
+
 // Handle incoming calls from Twilio
 // Note: We have to expose this endpoint publicly (e.g. using ngrok in dev)
 //       and set as incoming call webhook in Twilio
 // Anyone can reach a public endpoint, so twilio.webhook refuses requests that Twilio didn't
 // sign. Twilio signs the https URL, but behind ngrok this server sees http.
-app.post('/incoming', express.urlencoded({ extended: true }), twilio.webhook({ protocol: 'https' }, TWILIO_AUTH_TOKEN), async (req, res) => {
+app.post('/incoming', requireConfiguration, express.urlencoded({ extended: true }), twilio.webhook({ protocol: 'https' }, TWILIO_AUTH_TOKEN), async (req, res) => {
     try {
         console.log('📞 Incoming call received');
         
-        // Validate configuration on each call
-        if (!validateConfiguration()) {
-            console.error('💥 Configuration validation failed for incoming call');
-            const twiml = new twilio.twiml.VoiceResponse();
-            twiml.say('Sorry, there was a configuration error. Please contact support.');
-            res.type('text/xml');
-            res.send(twiml.toString());
-            return;
-        }
-
         console.log('🤖 Creating Ultravox call...');
         const response = await createUltravoxCall();
         
