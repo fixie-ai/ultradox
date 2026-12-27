@@ -18,7 +18,7 @@ Learn how to implement customer service escalation in Ultravox using call stages
 Before starting this tutorial, make sure you have:
 - Basic knowledge of TypeScript and React
 - The starter code from our [tutorial repository](https://github.com/fixie-ai/ultravox-tutorial-call-stages)
-- Node.js 16+ installed on your machine
+- Node.js 18.18+ installed on your machine
 - [ngrok](https://ngrok.com/docs/getting-started/) installed on your machine
 
 ## Understanding Call Stages
@@ -40,8 +40,8 @@ We'll build an escalation system for our Dr. Donut drive-thru that allows the AI
 
 ### Implementation Steps
 <Steps>
-  <Step title="Set Up ngrok">
-    Enable external access to our escalation endpoint
+  <Step title="Set Up the Project and ngrok">
+    Add your settings and enable external access to our escalation endpoint
   </Step>
   <Step title="Define the Tool">
     Create a schema for escalation requests
@@ -69,12 +69,27 @@ We'll build an escalation system for our Dr. Donut drive-thru that allows the AI
   During testing, watch your terminal for ngrok request logs to verify the escalation endpoint is being called correctly.
 </Tip>
 
-## Step 1: Set Up ngrok
+## Step 1: Set Up the Project and ngrok
 
-First, we need to make our escalation endpoint accessible to Ultravox.
+In the starter code, create a file called `.env.local` with these three lines, and fill them in:
 
-1. Start your development server:
 ```bash
+ULTRAVOX_API_KEY=
+DEMO_PASSWORD=
+TOOL_SECRET=
+```
+
+- `ULTRAVOX_API_KEY` is your Ultravox API key.
+- `DEMO_PASSWORD` is what you enter on the page to start a call. ngrok makes your app reachable from the internet and your account pays for its calls, so the app refuses all calls until this has at least 16 characters.
+- `TOOL_SECRET` is what Ultravox sends with each escalation, so that your endpoint can tell that the request is genuine. It also needs at least 16 characters.
+
+`openssl rand -hex 16` makes a good value. Use a different one for each.
+
+Next, we need to make our escalation endpoint accessible to Ultravox.
+
+1. Install the dependencies and start your development server:
+```bash
+pnpm install
 pnpm run dev
 ```
 
@@ -140,8 +155,17 @@ const selectedTools: SelectedTool[] = [
       "http": {
         "baseUrlPattern": `${toolsBaseUrl}/api/managerEscalation`,
         "httpMethod": "POST"
+      },
+      // Ultravox sends the token below with each request, and our route will check it.
+      "requirements": {
+        "httpSecurityOptions": {
+          "options": [
+            { "requirements": { "toolSecret": { "httpAuth": { "scheme": "Bearer" } } } }
+          ]
+        }
       }
-    }
+    },
+    "authTokens": { "toolSecret": process.env.TOOL_SECRET ?? "" }
   }
 ];
 
@@ -150,30 +174,50 @@ export const demoConfig: DemoConfig = {
   title: "Dr. Donut",
   overview: "This agent has been prompted to facilitate orders at a fictional drive-thru called Dr. Donut.",
   callConfig: {
-    systemPrompt: getSystemPrompt(),
+    // Read again for each call, so that the prompt has the current time.
+    get systemPrompt() { return getSystemPrompt(); },
     model: "ultravox-v0.7",
     languageHint: "en",
-    voice: "Mark",
+    voice: "Ashley",
     temperature: 0.4,
     selectedTools: selectedTools
   }
 };
 ```
 
+See [Tool Authentication](/tools/custom/authentication) for other ways to authenticate tool requests.
+
 ## Step 3: Create Manager Handler
 
 Create a new file at `app/api/managerEscalation/route.ts` to handle the escalation:
 
 ```ts
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 
-const managerPrompt: string = `
+function sha256(text: string) {
+  return createHash('sha256').update(text).digest();
+}
+
+// Anyone on the internet can reach this route, so check that the request has the token that
+// demo-config.ts gave to Ultravox.
+function isFromUltravox(request: NextRequest) {
+  const secret = process.env.TOOL_SECRET ?? '';
+  if (secret.length < 16) {
+    console.error('Set TOOL_SECRET to at least 16 characters to allow escalations.');
+    return false;
+  }
+  const header = request.headers.get('authorization') ?? '';
+  return timingSafeEqual(sha256(header), sha256(`Bearer ${secret}`));
+}
+
+const getManagerPrompt = () => `
   # Drive-Thru Order System Configuration
 
   ## Agent Role
   - Name: Dr. Donut Drive-Thru Manager
   - Context: Voice-based order taking system with TTS output
-  - Current time: ${new Date()}
+  - Current time: ${new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles', dateStyle: 'full', timeStyle: 'short' })}
 
   ## Menu Items
     [Menu items section - same as base prompt]
@@ -211,13 +255,15 @@ const managerPrompt: string = `
 `;
 
 export async function POST(request: NextRequest) {
-  const body = await request.json();
+  if (!isFromUltravox(request)) {
+    return NextResponse.json({ error: 'Not allowed.' }, { status: 401 });
+  }
   console.log(`Got escalation!`);
 
   // Set-up escalation
   const responseBody = {
-    systemPrompt: managerPrompt,
-    voice: 'Jessica'  // Different voice for manager
+    systemPrompt: getManagerPrompt(),
+    voice: 'Olivia' // Different voice for manager
   };
   const response = NextResponse.json(responseBody);
   // Set our custom header for starting a new call stage
@@ -247,7 +293,7 @@ Add escalation rules to your base system prompt in `demo-config.ts`:
 
 ## Testing Your Implementation
 
-Here are three scenarios to test the escalation system:
+Open `http://localhost:3000`, enter your `DEMO_PASSWORD`, and start a call. Here are three scenarios to test the escalation system:
 
 ### Scenario 1: Food Quality Issue
 ```
@@ -275,17 +321,22 @@ For each scenario, verify:
 
 ## Common Issues
 
-1. **ngrok URL Not Working**
+1. **Call Not Starting**
+   - "This demo is not set up yet": `DEMO_PASSWORD` is missing from `.env.local` or shorter than 16 characters
+   - "Could not start the call": the reason is in the terminal of your development server. Check `ULTRAVOX_API_KEY` and `TOOL_SECRET`
+
+2. **ngrok URL Not Working**
    - Make sure ngrok is running
    - Check the URL is correctly copied to `demo-config.ts`
    - Verify no trailing slash in the URL
 
-2. **Escalation Not Triggering**
+3. **Escalation Not Triggering**
    - Check the system prompt includes escalation guidelines
    - Verify the complaint is clearly expressed
    - Try using keywords like "manager", "refund", or "complaint"
 
-3. **Manager Voice Not Changing**
+4. **Manager Voice Not Changing**
+   - If your endpoint answers 401, check that `TOOL_SECRET` has at least 16 characters, and start a new call after you change it
    - Verify the `X-Ultravox-Response-Type` header is set
    - Check the voice parameter in the response body
 
