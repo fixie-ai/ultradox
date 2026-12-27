@@ -109,7 +109,7 @@ const toolsBaseUrl = 'https://your-ngrok-url-here';
 
 We'll define an `escalateToManager` tool that the AI agent will use to transfer difficult customers.
 
-Update the `selectedTools` array in `demo-config.ts` and add to our call definition:
+In `app/demo-config.ts`, add the `selectedTools` array above `demoConfig`, and replace the existing `demoConfig` with the one below:
 
 ```ts
 const selectedTools: SelectedTool[] = [
@@ -169,7 +169,7 @@ const selectedTools: SelectedTool[] = [
   }
 ];
 
-// Update call definition to add selectedTools
+// Replaces the existing demoConfig, and adds selectedTools
 export const demoConfig: DemoConfig = {
   title: "Dr. Donut",
   overview: "This agent has been prompted to facilitate orders at a fictional drive-thru called Dr. Donut.",

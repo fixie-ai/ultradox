@@ -9,10 +9,10 @@ icon: 'phone-arrow-down-left'
   <Step title="Steal this code">Save the following code locally as `index.js`.</Step>
   <Step title="Install twilio node library">Install `twilio` via `pnpm | npm install twilio`.</Step>
   <Step title="Install Express.js">Install `express` via `pnpm | npm install express`.</Step>
-  <Step title="Configure variables">Add your Ultravox API key and your Twilio auth token. The server uses the token to check that requests come from Twilio. With a wrong token, it answers them with 403.</Step>
+  <Step title="Configure variables">Add your Ultravox API key and your Twilio auth token. The server uses the token to check that requests come from Twilio. If the token looks valid but is the wrong one, the server answers Twilio with 403. If it is missing or has the wrong format, the caller hears a configuration error.</Step>
   <Step title="Start the server">Run it with `node index.js`.</Step>
   <Step title="Expose the endpoint">`ngrok http 3000`.</Step>
-  <Step title="Configure incoming call webhook in Twilio">Set the value to `your_ngrok_url/incoming`.</Step>
+  <Step title="Configure incoming call webhook in Twilio">Set the value to `https://your-ngrok-url/incoming`. Use the `https` URL, because the signature check needs it.</Step>
   <Step title="Call your Twilio number">Call your Twilio number and it will be answered by Steve.</Step>
 </Steps>
 ```js
@@ -188,9 +188,9 @@ function startServer() {
     app.listen(port, () => {
         console.log(`🎉 Server running successfully on port ${port}`);
         console.log(`📞 Ready to handle incoming calls at POST /incoming`);
-        console.log(`🌐 Webhook URL: http://your-server:${port}/incoming`);
+        console.log('🌐 Webhook URL: https://your-ngrok-url/incoming');
         console.log('\n💡 Setup reminder:');
-        console.log('   • Configure your Twilio phone number webhook to point to this server');
+        console.log('   • Configure your Twilio phone number webhook to point to this server, with the https URL');
         console.log('   • Make sure this server is accessible from the internet (consider using ngrok for testing)');
         if (!isConfigValid) {
             console.log('   • ⚠️  Update your configuration before handling calls');

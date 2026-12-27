@@ -50,7 +50,7 @@ This guide walks you through connecting inbound phone calls using Twilio to an U
     1. Go to your Twilio Console
     2. Navigate to your phone number's configuration
     3. Under "Voice & Fax", set the webhook URL for incoming calls to:
-       `https://your-ngrok-url/incoming`
+       `https://your-ngrok-url/incoming`. Use the `https` URL, because the signature check needs it.
   </Step>
 </Steps>
 
@@ -60,7 +60,7 @@ This guide walks you through connecting inbound phone calls using Twilio to an U
 The AI assistant will introduce itself as Steve and have a conversation with the recipient. You need to update the variables for the Ultravox API key and the Twilio auth token. You may also (optionally) update the system prompt.
 
 - `ULTRAVOX_API_KEY`: Your Ultravox API key
-- `TWILIO_AUTH_TOKEN`: The auth token of the Twilio account that owns your phone number. The server uses it to check that each request comes from Twilio. With a wrong token, it answers them with 403.
+- `TWILIO_AUTH_TOKEN`: The auth token of the Twilio account that owns your phone number. The server uses it to check that each request comes from Twilio. If the token looks valid but is the wrong one, the server answers Twilio with 403. If it is missing or has the wrong format, the caller hears a configuration error.
 - `SYSTEM_PROMPT`: Instructions for the AI agent's behavior
 
 ```js Configuring Variables
