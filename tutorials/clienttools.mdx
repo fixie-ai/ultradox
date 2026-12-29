@@ -18,7 +18,7 @@ This tutorial walks you through implementing client-side tools in Ultravox to cr
 Before starting this tutorial, make sure you have:
 - Basic knowledge of TypeScript and React
 - The starter code from our [tutorial repository](https://github.com/fixie-ai/ultravox-tutorial-client-tools)
-- Node.js 16+ installed on your machine
+- Node.js 18.18+ installed on your machine
 
 ## Understanding Client Tools
 
@@ -57,11 +57,25 @@ This tutorial will take you through the following steps:
   If at any point you get lost, you can refer to the [`/final`](https://github.com/fixie-ai/ultravox-tutorial-client-tools/tree/main/final) folder in the repo to get final versions of the various files you will create or edit.
 </Tip>
 
+## Set Up the Project
+
+In the starter code, create a file called `.env.local` with these two lines, and fill them in:
+
+```bash
+ULTRAVOX_API_KEY=
+DEMO_PASSWORD=
+```
+
+- `ULTRAVOX_API_KEY` is your Ultravox API key.
+- `DEMO_PASSWORD` is what you enter on the page to start a call. Your account pays for the calls, so the app refuses all calls until this has at least 16 characters. `openssl rand -hex 16` makes a good one.
+
+Then install the dependencies with `pnpm install`.
+
 ## Step 1: Define the Tool
 
 First, we'll define our `updateOrder` tool that the AI agent will use to modify the order display.
 
-Modify `.demo-config.ts`:
+Add this to `app/demo-config.ts`, above `demoConfig`:
 
 ```ts
 const selectedTools: SelectedTool[] = [
@@ -114,7 +128,7 @@ sysPrompt = `
   ## Agent Role
   - Name: Dr. Donut Drive-Thru Assistant
   - Context: Voice-based order taking system with TTS output
-  - Current time: ${new Date()}
+  - Current time: ${new Date().toLocaleString("en-US", { timeZone, dateStyle: "full", timeStyle: "short" })}
 
   ## Menu Items
     # DONUTS
@@ -209,11 +223,12 @@ export const demoConfig: DemoConfig = {
   title: "Dr. Donut",
   overview: "This agent has been prompted to facilitate orders at a fictional drive-thru called Dr. Donut.",
   callConfig: {
-    systemPrompt: getSystemPrompt(),
+    // Read again for each call, so that the prompt has the current time.
+    get systemPrompt() { return getSystemPrompt(); },
     model: "ultravox-v0.7",
     languageHint: "en",
     selectedTools: selectedTools,
-    voice: "Mark",
+    voice: "Ashley",
     temperature: 0.4
   }
 };
@@ -230,7 +245,7 @@ import { DemoConfig, ParameterLocation, SelectedTool } from "@/lib/types";
 ## Step 2: Implement Tool Logic
 Now that we've defined the `updateOrder` tool, we need to implement the logic for it.
 
-Create `/lib/clientTools.ts` to handle the tool's functionality:
+Create `lib/clientTools.ts` to handle the tool's functionality:
 
 ```ts
 import { ClientToolImplementation } from 'ultravox-client';
@@ -255,29 +270,31 @@ We will do most of the heavy lifting in the UI component that we'll build in [st
 
 Next, we are going to register the client tool with the Ultravox client SDK. 
 
-Update `/lib/callFunctions.ts`:
+Make three changes in `lib/callFunctions.ts`.
+
+Import the tool at the top of the file:
 
 ```ts
 import { updateOrderTool } from '@/lib/clientTools';
+```
 
-// Initialize Ultravox session
-uvSession = new UltravoxSession({ experimentalMessages: debugMessages });
+In `startCall`, register the tool after the line that defines `isCurrent`. The check stops a call that has already ended from changing the order of the next one:
 
-// Register tool
-uvSession.registerToolImplementation(
-    "updateOrder",
-    updateOrderTool
+```ts
+session.registerToolImplementation(
+  "updateOrder",
+  (parameters) => isCurrent() ? updateOrderTool(parameters) : "The call has ended."
 );
+```
 
-// Handle call ending -- This allows clearing the order details screen
-export async function endCall(): Promise<void> {
-  if (uvSession) {
-    uvSession.leaveCall();
-    uvSession = null;
-    
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('callEnded'));
-    }
+Replace `clearCall`, which runs whenever a call ends, so that it also clears the order details screen:
+
+```ts
+function clearCall(): void {
+  uvSession = null;
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('callEnded'));
   }
 }
 ```
@@ -289,7 +306,7 @@ Create a new React component to display order details. This component will:
 - Format currency and order items
 - Handle order clearing when calls end
 
-Create `/components/OrderDetails.tsx`:
+Create `app/components/OrderDetails.tsx`:
 
 ```ts
 'use client';
@@ -298,9 +315,11 @@ import React, { useState, useEffect } from 'react';
 import { OrderDetailsData, OrderItem } from '@/lib/types';
 
 // Function to calculate order total
-function prepOrderDetails(orderDetailsData: string): OrderDetailsData {
+function prepOrderDetails(orderDetailsData: OrderItem[] | string): OrderDetailsData {
   try {
-    const parsedItems: OrderItem[] = JSON.parse(orderDetailsData);
+    // The tool's schema asks for an array. JSON text works too.
+    const parsedItems: OrderItem[] =
+      typeof orderDetailsData === 'string' ? JSON.parse(orderDetailsData) : orderDetailsData;
     const totalAmount = parsedItems.reduce((sum, item) => {
       return sum + (item.price * item.quantity);
     }, 0);
@@ -325,7 +344,7 @@ const OrderDetails: React.FC = () => {
 
   useEffect(() => {
     // Update order details as things change
-    const handleOrderUpdate = (event: CustomEvent<string>) => {
+    const handleOrderUpdate = (event: CustomEvent<OrderItem[] | string>) => {
       console.log(`got event: ${JSON.stringify(event.detail)}`);
 
       const formattedData: OrderDetailsData = prepOrderDetails(event.detail);
@@ -399,7 +418,7 @@ export default OrderDetails;
 
 #### Add to Main Page
 
-Update the main page (`page.tsx`) to include the new component:
+Update `app/components/Demo.tsx`, which is the content of the main page, to include the new component:
 
 ```tsx
 import OrderDetails from '@/components/OrderDetails';
@@ -420,7 +439,7 @@ import OrderDetails from '@/components/OrderDetails';
 
 1. Navigate to `http://localhost:3000`
 
-1. Start a call and place an order. You should see:
+1. Enter your `DEMO_PASSWORD`, start a call and place an order. You should see:
    - Real-time updates to the order display
    - Formatted prices and item details
    - Special instructions when provided
