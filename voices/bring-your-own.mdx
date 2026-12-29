@@ -35,7 +35,7 @@ When setting an [ExternalVoice](/api-reference/calls/calls-post#body-external-vo
 there are a few different providers available. The named providers such as ElevenLabs and Cartesia have
 customized integrations that make their voices work as smoothly as possible with Ultravox. This typically means
 Ultravox uses their streaming API and takes advantage of audio timing information from the provider to
-synchronize transcripts.  While you'll still need to work with the provider to ensure your agent's requests will
+synchronize transcripts. While you'll still need to work with the provider to ensure your agent's requests will
 be fulfilled reliably and quickly, you can be confident that Ultravox knows how to interact with your provider.
 
 If you'd like to use some other TTS provider, you may be able to get by with our [Generic TTS](#generic-tts-options) integration option.
@@ -305,7 +305,7 @@ Sarvam's TTS API returns json, so it requires an extra `jsonAudioFieldPath` fiel
 
 If you start a call with an external voice and don't hear anything from the agent, your external voice is
 probably misconfigured. You can figure out what's wrong using the [call event API](/api-reference/calls/calls-events-list).
-Events are also visible when viewing the call in the Ultravox console.  Here are some common issues and their resolutions:
+Events are also visible when viewing the call in the Ultravox console. Here are some common issues and their resolutions:
 
 | Example error text                                                                                                         | Provider                   | Resolution                                                                                                                                                                                                                                                                      |
 | -------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
